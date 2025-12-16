@@ -89,18 +89,18 @@ variable "storage_accounts" {
 variable "virtual_machines" {
   description = "Linux virtual machines"
   type = map(object({
-    name                         = string
-    location                     = string
-    resource_group_name          = string
-    virtual_network_key          = string
-    subnet_key                   = string
-    network_security_group_key   = optional(string)
-    size                         = string
-    admin_username               = string
-    ssh_public_key               = string
-    os_disk_type                 = optional(string, "Standard_LRS")
-    create_public_ip             = optional(bool, false)
-    tags                         = optional(map(string), {})
+    name                       = string
+    location                   = string
+    resource_group_name        = string
+    virtual_network_key        = string
+    subnet_key                 = string
+    network_security_group_key = optional(string)
+    size                       = string
+    admin_username             = string
+    ssh_public_key             = string
+    os_disk_type               = optional(string, "Standard_LRS")
+    create_public_ip           = optional(bool, false)
+    tags                       = optional(map(string), {})
   }))
   default = {}
 }

@@ -1,61 +1,71 @@
-data "azurerm_subnet" "subnet_id" {
-    for_each = var.nic_configs
-  name                 = each.value.subnet_name
-  virtual_network_name = each.value.virtual_network_name
-  resource_group_name  = each.value.resource_group_name
+module "resource_groups" {
+  source          = "./modules/resource_group"
+  resource_groups = var.resource_groups
 }
 
-output "subnet_id" {
-  value = {for k, v in data.azurerm_subnet.subnet_id : k => v.id}
+module "network" {
+  depends_on       = [module.resource_groups]
+  source           = "./modules/network"
+  virtual_networks = var.virtual_networks
 }
 
-data "azurerm_network_interface" "example" {
-  name                = "acctest-nic"
-  resource_group_name = "networking"
+module "nsg" {
+  depends_on              = [module.resource_groups]
+  source                  = "./modules/nsg"
+  network_security_groups = var.network_security_groups
 }
 
-output "network_interface_id" {
-  value = data.azurerm_network_interface.example.id
+module "storage" {
+  depends_on       = [module.resource_groups]
+  source           = "./modules/storage"
+  storage_accounts = var.storage_accounts
 }
 
-resource "azurerm_network_interface" "nic_block" {
-  for_each = var.nic_configs
-  name                = "${each.key}-nic"
-  location            = each.value.location
-  resource_group_name = each.value.resource_group_name
-
-  ip_configuration {
-    name                          = "internal"
-    subnet_id                     = data.azurerm_subnet.subnet_id[each.key].id
-    private_ip_address_allocation = "Dynamic"
+locals {
+  nsg_ids = try(module.nsg.ids, {})
+  vm_inputs = {
+    for vm_key, vm in var.virtual_machines : vm_key => {
+      name                      = vm.name
+      location                  = vm.location
+      resource_group_name       = vm.resource_group_name
+      subnet_id                 = module.network.subnet_ids[vm.virtual_network_key][vm.subnet_key]
+      network_security_group_id = try(module.nsg.ids[vm.network_security_group_key], null)
+      size                      = vm.size
+      admin_username            = vm.admin_username
+      ssh_public_key            = vm.ssh_public_key
+      os_disk_type              = lookup(vm, "os_disk_type", "Standard_LRS")
+      create_public_ip          = lookup(vm, "create_public_ip", false)
+      tags                      = lookup(vm, "tags", {})
+    }
   }
 }
 
-resource "azurerm_linux_virtual_machine" "linux_vm" {
-  for_each = var.nic_configs 
-  name                = "${each.key}-machine" 
-  resource_group_name = each.value.resource_group_name
-  location            = each.value.location
-  size                = "Standard_F2"
-  admin_username      = "adminuser"
-  network_interface_ids = [
-    azurerm_network_interface.example.id,
-  ]
+module "compute" {
+  depends_on       = [module.network]
+  source           = "./modules/compute"
+  virtual_machines = local.vm_inputs
+}
 
-  admin_ssh_key {
-    username   = "adminuser"
-    public_key = file("~/.ssh/id_rsa.pub")
-  }
+output "resource_group_ids" {
+  value = module.resource_groups.ids
+}
 
-  os_disk {
-    caching              = "ReadWrite"
-    storage_account_type = "Standard_LRS"
-  }
+output "vnet_ids" {
+  value = module.network.vnet_ids
+}
 
-  source_image_reference {
-    publisher = "Canonical"
-    offer     = "0001-com-ubuntu-server-jammy"
-    sku       = "22_04-lts"
-    version   = "latest"
-  }
+output "subnet_ids" {
+  value = module.network.subnet_ids
+}
+
+output "nsg_ids" {
+  value = try(module.nsg.ids, {})
+}
+
+output "storage_account_ids" {
+  value = module.storage.ids
+}
+
+output "vm_ids" {
+  value = module.compute.vm_ids
 }

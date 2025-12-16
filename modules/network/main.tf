@@ -14,14 +14,23 @@ variable "virtual_networks" {
 
 locals {
   subnets = {
-    for vnet_key, vnet in var.virtual_networks :
-    for subnet_key, subnet in vnet.subnets :
-    "${vnet_key}.${subnet_key}" => {
-      vnet_key         = vnet_key
-      subnet_key       = subnet_key
-      vnet_name        = vnet.name
-      resource_group   = vnet.resource_group_name
-      address_prefixes = subnet.address_prefixes
+    for item in flatten([
+      for vnet_key, vnet in var.virtual_networks : [
+        for subnet_key, subnet in vnet.subnets : {
+          key              = "${vnet_key}.${subnet_key}"
+          vnet_key         = vnet_key
+          subnet_key       = subnet_key
+          vnet_name        = vnet.name
+          resource_group   = vnet.resource_group_name
+          address_prefixes = subnet.address_prefixes
+        }
+      ]
+      ]) : item.key => {
+      vnet_key         = item.vnet_key
+      subnet_key       = item.subnet_key
+      vnet_name        = item.vnet_name
+      resource_group   = item.resource_group
+      address_prefixes = item.address_prefixes
     }
   }
 }
@@ -33,7 +42,7 @@ resource "azurerm_virtual_network" "this" {
   address_space       = each.value.address_space
   location            = each.value.location
   resource_group_name = each.value.resource_group_name
-  tags                = each.value.tags
+  tags                = lookup(each.value, "tags", {})
 }
 
 resource "azurerm_subnet" "this" {
