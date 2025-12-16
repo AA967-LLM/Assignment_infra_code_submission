@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>november_practice Diagram</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <style>
+    body { background: #f7f8fb; }
+    main { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; }
+    .card { background: #fff; border: 1px solid #e0e4ec; border-radius: 14px; padding: 1.25rem; box-shadow: 0 10px 30px rgba(0,0,0,0.06); }
+    .mermaid { background: #fff; }
+  </style>
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({ startOnLoad: true, theme: "default" });
+  </script>
+</head>
+<body>
+  <main>
+    <h1>november_practice structure</h1>
+    <div class="card">
+      <pre class="mermaid">
+flowchart TD
+    A["november_practice/"]
+    A --> A1["main.tf"]
+    A --> A2["variable.tf"]
+    A --> B["azurerm_rg/"]
+    B --> B1["main.tf"]
+    B --> B2["variables.tf"]
+    A --> C["azurerm_VirtualNetwork/"]
+    C --> C1["main.tf"]
+    C --> C2["variables.tf"]
+    A --> D["todo_infra/"]
+    D --> D1[".terraform/"]
+    D1 --> D1a["modules/"]
+    D1a --> D1a1["modules.json"]
+    D1 --> D1b["providers/"]
+    D1b --> D1b1["registry.terraform.io/"]
+    D1b1 --> D1b1a["hashicorp/"]
+    D1b1a --> D1b1a1["azurerm/"]
+    D1b1a1 --> D1b1a1a["4.52.0/"]
+    D1b1a1a --> D1b1a1a1["windows_amd64/"]
+    D1b1a1a1 --> D1b1a1a1a["LICENSE.txt"]
+    D1b1a1a1 --> D1b1a1a1b["terraform-provider-azurerm_v4.52.0_x5.exe"]
+    D --> D2[".terraform.lock.hcl"]
+    D --> D3["main.tf"]
+    D --> D4["provider.tf"]
+    D --> D5["terraform.tfstate"]
+    D --> D6["terraform.tfvars"]
+    D --> D7["variables.tf"]
+    A --> E["virutal_machine/"]
+      </pre>
+    </div>
+  </main>
+</body>
+</html>
